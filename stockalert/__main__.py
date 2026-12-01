@@ -43,7 +43,9 @@ def main() -> int:
         ensure_site()
         kakao.text("✅ 관심종목 알림 연결 성공!\n버튼을 눌러 리포트 사이트가 열리는지 확인하세요.",
                    f"{site_url()}/index.html#{env('REPORT_KEY') or ''}", "리포트 사이트 열기")
-        push.add("report", "연결 테스트")
+        names = ", ".join(s["name"] for s in cfg["kr_stocks"] + cfg["us_stocks"])
+        push.add("report", f"✅ 연결 테스트
+감시 중: {names}")
     elif a.command == "report":
         if not a.market:
             p.error("report 뒤에 kr 또는 us 를 입력하세요")

@@ -15,6 +15,7 @@ import logging
 import sys
 
 from .common import env, now_kst, load_config, redact_output, load_state, prune_state, save_state, site_url
+from . import push
 from .kakao import NEW_TOKEN_FILE, Kakao
 
 
@@ -42,6 +43,7 @@ def main() -> int:
         ensure_site()
         kakao.text("✅ 관심종목 알림 연결 성공!\n버튼을 눌러 리포트 사이트가 열리는지 확인하세요.",
                    f"{site_url()}/index.html#{env('REPORT_KEY') or ''}", "리포트 사이트 열기")
+        push.add("report", "연결 테스트")
     elif a.command == "report":
         if not a.market:
             p.error("report 뒤에 kr 또는 us 를 입력하세요")
@@ -58,6 +60,7 @@ def main() -> int:
         kakao.text("⚠️ 카카오 토큰 갱신 필요\n약 한 달 안에 README의 '토큰 다시 발급'을 진행해 주세요. "
                    "(GH_PAT를 등록하면 자동으로 처리됩니다)", f"{site_url()}/index.html", "리포트 사이트")
 
+    push.flush(cfg, dry_run=a.dry_run)
     prune_state(state)
     save_state(state)
     return 0

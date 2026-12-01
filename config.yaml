@@ -38,6 +38,14 @@ report:
   kakao_news_messages: true    # 종목별 뉴스 메시지를 카톡으로 따로 보낼지
   kakao_news_min_change: 0     # 등락률이 이 % 이상인 종목만 뉴스 메시지 전송 (0 = 전부)
 
+# ── 휴대폰 푸시 (ntfy 앱) ───────────────────────────────────
+#  카카오 '나에게 보내기'는 알림이 안 울려서, 카톡을 보낼 때 ntfy 앱으로 알림을 울립니다.
+#  GitHub Secret NTFY_TOPIC 이 있어야 작동합니다.
+push:
+  enabled: true
+  events: [price, disclosure, news, report]   # 울릴 종류: price=급등락, disclosure=공시, news=새 소식, report=정기 브리핑
+  show_detail: false           # true면 알림에 종목명 표시 (false면 "급등락 알림 1건"처럼만)
+
 # ── AI 한 줄 요약 (선택, 유료) ──────────────────────────────
 #  GitHub Secrets에 ANTHROPIC_API_KEY를 넣어야 작동합니다. 없으면 자동으로 꺼집니다.
 ai_summary:

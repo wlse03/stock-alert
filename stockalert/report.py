@@ -7,7 +7,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from . import ai, market, news
+from . import ai, market, news, push
 from .common import ROOT, cut, env, fmt_pct, fmt_price, log, now_kst, site_url
 from .kakao import Kakao
 
@@ -83,6 +83,7 @@ def run_report(market_code: str, cfg: dict, state: dict, kakao: Kakao) -> None:
             head = f"{s['name']} {fmt_pct(s.get('change_pct'))} · {fmt_price(s.get('price'), s['market'])}"
             kakao.items(head, s["chart_url"], s["news"], "시세 보기", s["chart_url"])
             remember_sent(state, s["id"], s["news"])
+    push.add("report", title)
     log.info("%s 리포트 완료: 카톡 %d건", market_code, kakao.sent)
 
 

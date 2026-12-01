@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: "kr = 국내 / us = 해외"
+        description: "kr = 국내 / us = 해외 / test = 카톡·푸시 연결 테스트"
         type: choice
-        options: [kr, us]
+        options: [kr, us, test]
         default: kr
 
 permissions:
@@ -38,6 +38,7 @@ jobs:
       SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       GH_PAT: ${{ secrets.GH_PAT }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
     steps:
       - uses: actions/checkout@v4
 
@@ -66,7 +67,7 @@ jobs:
           if [ -z "$MARKET" ]; then
             if [ "${{ github.event.schedule }}" = "50 22 * * 0-4" ]; then MARKET=kr; else MARKET=us; fi
           fi
-          python -m stockalert report "$MARKET"
+          if [ "$MARKET" = "test" ]; then python -m stockalert test; else python -m stockalert report "$MARKET"; fi
 
       - name: 리포트 사이트 올리기
         if: always()

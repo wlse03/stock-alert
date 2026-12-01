@@ -1,7 +1,7 @@
 """장중 감시 (5분마다 실행): 급등락·거래량·신고가·목표가 알림 + 새 뉴스·공시 알림."""
 from __future__ import annotations
 
-from . import ai, common, market, news
+from . import ai, common, market, news, push
 from .common import fmt_pct, fmt_price, in_quiet_hours, log, now_kst
 from .kakao import Kakao
 from .report import mark_seen, remember_sent
@@ -70,6 +70,7 @@ def _price_alerts(stocks: list[dict], cfg: dict, state: dict, kakao: Kakao, day_
             kakao.items(f"🗞 {s['name']} 관련 뉴스", s["chart_url"], related)
         mark_seen(state, related)
         remember_sent(state, s["id"], related)
+        push.add("price", header)
         log.info("알림: %s", header)
 
 
@@ -95,6 +96,7 @@ def _news_alerts(stocks: list[dict], cfg: dict, state: dict, kakao: Kakao, boots
             mark_seen(state, new_disc)
             if new_disc and not bootstrap:
                 kakao.items(f"📢 [공시] {s['name']}", s["chart_url"], new_disc, "시세 보기", s["chart_url"])
+                push.add("disclosure", f"📢 {s['name']} 공시 {len(new_disc)}건")
         # 뉴스
         items = [it for it in news.stock_news(s) if it["id"] not in seen]
         if bootstrap:
@@ -123,6 +125,7 @@ def _news_alerts(stocks: list[dict], cfg: dict, state: dict, kakao: Kakao, boots
         counts[s["id"]] = counts.get(s["id"], 0) + len(pick)
         kakao.items(f"📰 [새 소식] {s['name']}", s["chart_url"], pick, "시세 보기", s["chart_url"])
         remember_sent(state, s["id"], pick)
+        push.add("news", f"📰 {s['name']} 새 소식 {len(pick)}건")
         log.info("새 소식: %s %d건", s["name"], len(pick))
 
 

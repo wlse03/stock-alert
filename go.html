@@ -1,0 +1,6 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>이동 중…</title></head>
+<body style="font-family:sans-serif;padding:24px"><p id="m">이동 중…</p><script>
+var u=new URLSearchParams(location.search).get('u')||'';
+if(/^https?:\/\//i.test(u)){location.replace(u);document.getElementById('m').innerHTML='이동하지 않으면 <a href="'+encodeURI(u)+'">여기</a>를 누르세요.';}
+else{document.getElementById('m').textContent='잘못된 링크입니다.';}
+</script></body></html>

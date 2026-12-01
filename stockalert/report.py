@@ -83,8 +83,7 @@ def run_report(market_code: str, cfg: dict, state: dict, kakao: Kakao) -> None:
             head = f"{s['name']} {fmt_pct(s.get('change_pct'))} · {fmt_price(s.get('price'), s['market'])}"
             kakao.items(head, s["chart_url"], s["news"], "시세 보기", s["chart_url"])
             remember_sent(state, s["id"], s["news"])
-    push.add("report", title + "
-" + " · ".join(f"{s['name']} {fmt_pct(s.get('change_pct'))}" for s in stocks))
+    push.add("report", title + "\n" + " · ".join(f"{s['name']} {fmt_pct(s.get('change_pct'))}" for s in stocks))
     log.info("%s 리포트 완료: 카톡 %d건", market_code, kakao.sent)
 
 

@@ -77,7 +77,7 @@ REST API 키를 입력하면 브라우저가 열립니다. 카카오 로그인 �
 | `KAKAO_REFRESH_TOKEN` | ✅ | 4단계 결과 |
 | `KAKAO_CLIENT_SECRET` | Client Secret을 켰을 때만 | 3단계 |
 | `GH_PAT` | 권장 | 아래 '토큰 자동 갱신' 참고 |
-| `NAVER_CLIENT_ID` / `NAVER_CLIENT_SECRET` | 선택 (국내 뉴스 품질↑) | https://developers.naver.com → 애플리케이션 등록 → **검색** API 선택 |
+| `NAVER_CLIENT_ID` / `NAVER_CLIENT_SECRET` | 선택 (예비용) | https://developers.naver.com → 애플리케이션 등록 → **검색** API 선택 |
 | `DART_API_KEY` | 선택 (국내 공시 알림) | https://opendart.fss.or.kr → 인증키 신청 (무료) |
 | `SEC_USER_AGENT` | 선택 (미국 공시 알림) | `이름 이메일주소` 형식 문자열 (SEC 규정상 연락처 필요) |
 | `ANTHROPIC_API_KEY` | 선택·유료 (AI 한 줄 요약) | https://console.anthropic.com |
@@ -88,7 +88,7 @@ REST API 키를 입력하면 브라우저가 열립니다. 카카오 로그인 �
 gh secret set REPORT_KEY --repo 내아이디/stock-alert --body (python -c "import os,base64;print(base64.urlsafe_b64encode(os.urandom(32)).decode().rstrip('='))")
 ```
 
-> 네이버 키가 없으면 Google 뉴스로 대신 가져오는데, Google은 요청이 많으면 잠시 막히기도 해서 **네이버 키를 권장**합니다. 선택 항목은 없어도 나머지 기능은 모두 작동합니다.
+> 국내 종목 뉴스는 키 없이 **네이버 증권 종목 뉴스**에서 가져옵니다. 네이버 검색 API 키는 그게 실패했을 때의 예비용이라 없어도 됩니다. 선택 항목은 없어도 나머지 기능은 모두 작동합니다.
 
 **토큰 자동 갱신 (`GH_PAT`, 권장)**
 카카오 리프레시 토큰은 약 2개월마다 바뀝니다. 이 토큰을 넣어두면 새 토큰을 자동으로 Secret에 저장합니다.

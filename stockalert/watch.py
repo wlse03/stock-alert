@@ -59,7 +59,7 @@ def _price_alerts(stocks: list[dict], cfg: dict, state: dict, kakao: Kakao, day_
             continue
         icon = {"급등": "🚀", "급락": "🚨"}.get(kind, "🔔")
         header = f"{icon} [{kind}] {s['name']} {fmt_pct(pct)} · {fmt_price(price, mkt)}"
-        related = [it for it in news.stock_news(s, 30) if news.mentions(s, it["title"])][:3]
+        related = [it for it in news.stock_news(s, 30) if news.about(s, it)][:3]
         summary = ai.why_moved(cfg, s["name"], pct, [i["title"] for i in related]) if kind in ("급등", "급락") else None
         detail = "\n".join(f"· {r}" for r in reasons) + (f"\n💡 {summary}" if summary else "")
         if len(related) == 1:  # 기사 1개면 한 통에 같이

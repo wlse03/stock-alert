@@ -30,7 +30,7 @@ def remember_sent(state: dict, stock_id: str, items: list[dict]) -> None:
 
 
 def collect_news(stock: dict, n: int) -> list[dict]:
-    items = [it for it in news.stock_news(stock) if news.mentions(stock, it["title"])]
+    items = [it for it in news.stock_news(stock) if news.about(stock, it)]
     return news.disclosures(stock) + items[:n]
 
 

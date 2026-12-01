@@ -24,7 +24,7 @@ from urllib.parse import quote, urlparse
 import requests
 import yfinance as yf
 
-from .common import ROOT, UA, env, log, now_kst
+from .common import KST, ROOT, UA, env, log, now_kst
 
 CACHE_DIR = ROOT / "state"
 
@@ -137,10 +137,35 @@ def yahoo_news(ticker: str) -> list[dict]:
     return out
 
 
+def naver_stock_news(code: str, n: int = 30) -> list[dict]:
+    """네이버 증권 종목 뉴스 (API 키 불필요). 네이버가 해당 종목에 연결한 기사만 나온다."""
+    try:
+        r = requests.get(f"https://m.stock.naver.com/api/news/stock/{code}",
+                         params={"pageSize": n, "page": 1}, headers={"User-Agent": UA}, timeout=10)
+        r.raise_for_status()
+        groups = r.json()
+    except Exception as e:  # noqa: BLE001
+        log.warning("네이버 증권 뉴스 조회 실패(%s): %s", code, e)
+        return []
+    out = []
+    for g in groups if isinstance(groups, list) else []:
+        for it in g.get("items", []):
+            url = it.get("mobileNewsUrl") or (
+                f"https://n.news.naver.com/mnews/article/{it.get('officeId')}/{it.get('articleId')}")
+            try:
+                ts = datetime.strptime(it["datetime"], "%Y%m%d%H%M").replace(tzinfo=KST).timestamp()
+            except Exception:  # noqa: BLE001
+                ts = now_kst().timestamp()
+            item = _item(it.get("titleFull") or it.get("title", ""), it.get("officeName") or "네이버 뉴스", url, ts)
+            item["feed"] = "naver"  # 네이버가 이 종목 기사로 분류한 것
+            out.append(item)
+    return out
+
+
 def stock_news(stock: dict, limit: int = 30) -> list[dict]:
     """종목 관련 최신 뉴스 (최신순, 중복 제거)."""
     if stock["market"] == "kr":
-        items = naver_news(stock["name"]) or google_news(stock["name"], "ko")
+        items = naver_stock_news(stock["code"]) or naver_news(stock["name"]) or google_news(stock["name"], "ko")
         items.sort(key=lambda x: -x["ts"])
         return dedupe(items)[:limit]
     en = yahoo_news(stock["ticker"]) or google_news(f'"{stock["name"]}" stock', "en")
@@ -178,6 +203,11 @@ def dedupe(items: list[dict], against: list[str] | None = None) -> list[dict]:
     return kept
 
 
+def about(stock: dict, item: dict) -> bool:
+    """이 종목 기사인지: 네이버 증권이 종목에 연결한 기사이거나, 제목에 종목명이 있으면."""
+    return item.get("feed") == "naver" or mentions(stock, item["title"])
+
+
 def mentions(stock: dict, title: str) -> bool:
     t = title.lower()
     names = [stock["name"], *stock.get("aliases", [])]
@@ -200,7 +230,7 @@ def has_keyword(title: str, cfg: dict) -> bool:
 
 def relevant(stock: dict, item: dict, cfg: dict) -> bool:
     """알림용: 제목에 종목명(별칭)이 있어야 하고, keywords 모드면 키워드도 있어야 함."""
-    if not mentions(stock, item["title"]):
+    if not about(stock, item):
         return False
     if cfg.get("news_alert", {}).get("mode", "keywords") == "all":
         return True

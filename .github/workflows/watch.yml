@@ -1,0 +1,90 @@
+# 장중 감시: 급등락·거래량·신고가·목표가 + 새 뉴스·공시
+# 5분마다 실행되지만, 장 시간/뉴스 확인 시간이 아니면 스크립트가 바로 끝납니다.
+# (GitHub 사정으로 실제 간격은 5~15분이 될 수 있습니다)
+name: watch
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "장 시간이 아니어도 강제로 실행"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stockalert-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      STOCKS_YAML: ${{ secrets.STOCKS_YAML }}     # 관심종목 (비공개)
+      REPORT_KEY: ${{ secrets.REPORT_KEY }}       # 리포트 암호화 키
+      KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+      KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+      KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+      NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+      NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+      DART_API_KEY: ${{ secrets.DART_API_KEY }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GH_PAT: ${{ secrets.GH_PAT }}
+    steps:
+      - name: 확인할 시간인지 체크
+        id: gate
+        run: |
+          # 한국시간 평일 07:00~20:00 (국내) 또는 뉴욕시간 평일 04:00~20:00 (해외)일 때만 실행
+          KR_H=$(TZ=Asia/Seoul date +%H); KR_D=$(TZ=Asia/Seoul date +%u)
+          NY_H=$(TZ=America/New_York date +%H); NY_D=$(TZ=America/New_York date +%u)
+          RUN=false
+          if [ "$KR_D" -le 5 ] && [ "$KR_H" -ge 7 ] && [ "$KR_H" -lt 20 ]; then RUN=true; fi
+          if [ "$NY_D" -le 5 ] && [ "$NY_H" -ge 4 ] && [ "$NY_H" -lt 20 ]; then RUN=true; fi
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then RUN=true; fi
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - if: steps.gate.outputs.run == 'true'
+        run: pip install -r requirements.txt
+
+      - name: 상태 불러오기
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - name: 감시 실행
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            python -m stockalert watch --force
+          else
+            python -m stockalert watch
+          fi
+
+      - name: 상태 저장
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: 새 카카오 토큰 저장
+        if: always() && steps.gate.outputs.run == 'true'
+        run: bash scripts/save_token.sh

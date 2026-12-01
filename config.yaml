@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────────────────────
+#  알림 설정 파일 (공개)
+#  관심종목은 여기가 아니라 stocks.yaml (비공개, GitHub Secret 'STOCKS_YAML')에 있습니다.
+# ─────────────────────────────────────────────────────────────
+
+# ── 급등락 알림 ──────────────────────────────────────────────
+price_alert:
+  levels: [3, 5, 7, 10]        # 전일 대비 ±% 단계. 단계마다 하루 1번씩만 알림
+  volume_surge: 3.0            # 거래량이 20일 평균의 N배 이상이면 알림 (0이면 끔)
+  new_52w_high_low: true       # 52주 신고가/신저가 알림
+
+# ── 새 소식(뉴스·공시) 알림 ─────────────────────────────────
+news_alert:
+  enabled: true
+  mode: keywords               # keywords = 아래 키워드가 들어간 기사만 / all = 제목에 종목명만 있으면 전부
+  max_age_hours: 6             # 이 시간보다 오래된 기사는 보내지 않음
+  daily_limit_per_stock: 5     # 종목당 하루 최대 뉴스 알림 수 (공시는 제외)
+  disclosures: true            # 공시(DART/SEC)는 키워드 상관없이 항상 알림
+  keywords_ko: [수주, 공급계약, 실적, 영업이익, 매출, 어닝, 가이던스, 인수, 합병, M&A,
+                소송, 유상증자, 무상증자, 자사주, 배당, 리콜, 승인, 허가, 급등, 급락, 상한가,
+                하한가, 신고가, 신저가, 목표가, 투자의견, 블록딜, 최대주주, 상장폐지, 거래정지,
+                특허, FDA, 제재, 관세, 수출, 압수수색, 파업, 화재, 서프라이즈, 쇼크, 어닝쇼크]
+  keywords_en: [earnings, guidance, beat, miss, upgrade, downgrade, acquire, acquisition, merger,
+                lawsuit, sec, fda, approval, recall, buyback, dividend, layoff, ceo, contract, deal,
+                surge, plunge, soar, tumble, jump, sink, record, partnership, investigation, probe,
+                tariff, export, ban, antitrust, outlook, forecast, revenue, profit]
+
+# ── 새벽 방해 금지 (한국 시간) ──────────────────────────────
+quiet_hours:
+  start: "01:00"
+  end: "07:00"
+  min_level: 7                 # 이 시간대에는 ±7% 이상 급등락만 알림
+  news: false                  # false = 뉴스는 보류했다가 방해 금지가 끝나면 전송 (공시는 항상 전송)
+
+# ── 아침·저녁 정기 리포트 ───────────────────────────────────
+report:
+  news_per_stock: 3            # 리포트에 넣을 종목별 뉴스 수
+  kakao_news_messages: true    # 종목별 뉴스 메시지를 카톡으로 따로 보낼지
+  kakao_news_min_change: 0     # 등락률이 이 % 이상인 종목만 뉴스 메시지 전송 (0 = 전부)
+
+# ── AI 한 줄 요약 (선택, 유료) ──────────────────────────────
+#  GitHub Secrets에 ANTHROPIC_API_KEY를 넣어야 작동합니다. 없으면 자동으로 꺼집니다.
+ai_summary:
+  enabled: true
+  model: claude-haiku-5-5
+  min_change: 2                # 등락률이 ±2% 이상인 종목만 "왜 움직였는지" 요약

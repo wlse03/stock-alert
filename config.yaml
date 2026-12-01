@@ -44,7 +44,7 @@ report:
 push:
   enabled: true
   events: [price, disclosure, news, report]   # 울릴 종류: price=급등락, disclosure=공시, news=새 소식, report=정기 브리핑
-  show_detail: false           # true면 알림에 종목명 표시 (false면 "급등락 알림 1건"처럼만)
+  show_detail: true            # true면 알림에 종목명 표시 (false면 "급등락 알림 1건"처럼만)
 
 # ── AI 한 줄 요약 (선택, 유료) ──────────────────────────────
 #  GitHub Secrets에 ANTHROPIC_API_KEY를 넣어야 작동합니다. 없으면 자동으로 꺼집니다.

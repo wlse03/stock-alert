@@ -6,6 +6,7 @@
 # ── 급등락 알림 ──────────────────────────────────────────────
 price_alert:
   levels: [3, 5, 7, 10]        # 전일 대비 ±% 단계. 단계마다 하루 1번씩만 알림
+  urgent_level: 5              # 이 % 이상이면 긴급 알림 + 원인 리포트 (0이면 끔)
   volume_surge: 3.0            # 거래량이 20일 평균의 N배 이상이면 알림 (0이면 끔)
   new_52w_high_low: true       # 52주 신고가/신저가 알림
 
@@ -29,7 +30,7 @@ news_alert:
 quiet_hours:
   start: "01:00"
   end: "07:00"
-  min_level: 7                 # 이 시간대에는 ±7% 이상 급등락만 알림
+  min_level: 5                 # 이 시간대에는 ±5% 이상(긴급)만 알림. 밤에 덜 울리게 하려면 7이나 10으로
   news: false                  # false = 뉴스는 보류했다가 방해 금지가 끝나면 전송 (공시는 항상 전송)
 
 # ── 아침·저녁 정기 리포트 ───────────────────────────────────
@@ -43,7 +44,7 @@ report:
 #  GitHub Secret NTFY_TOPIC 이 있어야 작동합니다.
 push:
   enabled: true
-  events: [price, disclosure, news, report]   # 울릴 종류: price=급등락, disclosure=공시, news=새 소식, report=정기 브리핑
+  events: [urgent, price, disclosure, news, report]   # 울릴 종류: urgent=긴급(±5% 이상), price=급등락, disclosure=공시, news=새 소식, report=정기 브리핑
   show_detail: true            # true면 알림에 종목명 표시 (false면 "급등락 알림 1건"처럼만)
 
 # ── AI 한 줄 요약 (선택, 유료) ──────────────────────────────

@@ -1,5 +1,6 @@
 # 아침(국내)·저녁(해외) 정기 리포트
-# GitHub의 cron은 UTC 기준이고 몇 분~15분 늦게 실행되는 경우가 많아서 10분 일찍 걸어둡니다.
+# 정시 실행은 외부 예약 서비스(cron-job.org)가 workflow_dispatch로 호출합니다.
+# 아래 GitHub cron은 몇 시간씩 밀리는 일이 많아서, 정시 리포트가 안 나간 날만 보내는 예비용입니다.
 name: report
 
 on:
@@ -61,7 +62,26 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+      - name: 예비 실행이면 이미 보낸 리포트인지 확인
+        id: gate
+        run: |
+          RUN=true
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "50 22 * * 0-4" ]; then
+              NAME="$(TZ=Asia/Seoul date +%F)-kr"
+            else
+              # 저녁 리포트는 자정을 넘겨 밀릴 수 있어 12시간 전 날짜로 확인
+              NAME="$(TZ=Asia/Seoul date -d '12 hours ago' +%F)-us"
+            fi
+            if [ -f "site/reports/$NAME.html" ]; then
+              echo "$NAME 리포트는 이미 보냈으므로 건너뜁니다"
+              RUN=false
+            fi
+          fi
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+
       - name: 리포트 만들고 카톡 보내기
+        if: steps.gate.outputs.run == 'true'
         run: |
           MARKET="${{ github.event.inputs.market }}"
           if [ -z "$MARKET" ]; then

@@ -1,6 +1,13 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>이동 중…</title></head>
 <body style="font-family:sans-serif;padding:24px"><p id="m">이동 중…</p><script>
 var u=new URLSearchParams(location.search).get('u')||'';
-if(/^https?:\/\//i.test(u)){location.replace(u);document.getElementById('m').innerHTML='이동하지 않으면 <a href="'+encodeURI(u)+'">여기</a>를 누르세요.';}
-else{document.getElementById('m').textContent='잘못된 링크입니다.';}
+var m=document.getElementById('m');
+function open_(){location.replace(u);m.innerHTML='이동하지 않으면 <a href="'+encodeURI(u)+'">여기</a>를 누르세요.';}
+if(/^https?:\/\//i.test(u)){
+var x=new URL(u),n=0;
+if(x.origin===location.origin&&x.pathname.indexOf('/reports/')>=0){
+(function wait(){fetch(x.origin+x.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;open_();}).catch(function(){
+if(++n>60){open_();return;}m.textContent='리포트를 올리는 중입니다. 1~2분 안에 자동으로 열립니다…';setTimeout(wait,4000);});})();
+}else{open_();}}
+else{m.textContent='잘못된 링크입니다.';}
 </script></body></html>

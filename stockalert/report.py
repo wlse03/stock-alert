@@ -201,6 +201,13 @@ def locked_page(title: str, body: str) -> str:
     return page(title, "<p class=sub>🔒 여는 중…</p>", script)
 
 
+def _label(stem: str) -> str:
+    """리포트 목록에 보일 이름. 공개되는 페이지라 종목명은 넣지 않는다."""
+    if "-alert-" in stem:
+        return f"{stem[:10]} · 🚨 긴급 {stem[11:13]}:{stem[13:15]}"
+    return f"{stem[:10]} · " + ("🇰🇷 국내 아침" if stem.endswith("kr") else "🇺🇸 해외 저녁")
+
+
 def write_static() -> None:
     """go.html(링크 중계)과 index.html(리포트 목록), 오래된 리포트 정리."""
     SITE.mkdir(parents=True, exist_ok=True)
@@ -209,7 +216,7 @@ def write_static() -> None:
     files = sorted((SITE / "reports").glob("*.html"), reverse=True) if (SITE / "reports").exists() else []
     for old in files[120:]:
         old.unlink()
-    rows = "".join(f'<li><a data-h href="reports/{f.name}">{f.stem[:10]} · {"🇰🇷 국내 아침" if f.stem.endswith("kr") else "🇺🇸 해외 저녁"}</a></li>'
+    rows = "".join(f'<li><a data-h href="reports/{f.name}">{_label(f.stem)}</a></li>'
                    for f in files[:120])
     (SITE / "index.html").write_text(page("관심종목 리포트", f"<h1>관심종목 리포트</h1><ul>{rows}</ul>"),
                                      encoding="utf-8")
@@ -218,8 +225,15 @@ def write_static() -> None:
 GO_HTML = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>이동 중…</title></head>
 <body style="font-family:sans-serif;padding:24px"><p id="m">이동 중…</p><script>
 var u=new URLSearchParams(location.search).get('u')||'';
-if(/^https?:\\/\\//i.test(u)){location.replace(u);document.getElementById('m').innerHTML='이동하지 않으면 <a href="'+encodeURI(u)+'">여기</a>를 누르세요.';}
-else{document.getElementById('m').textContent='잘못된 링크입니다.';}
+var m=document.getElementById('m');
+function open_(){location.replace(u);m.innerHTML='이동하지 않으면 <a href="'+encodeURI(u)+'">여기</a>를 누르세요.';}
+if(/^https?:\\/\\//i.test(u)){
+var x=new URL(u),n=0;
+if(x.origin===location.origin&&x.pathname.indexOf('/reports/')>=0){
+(function wait(){fetch(x.origin+x.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;open_();}).catch(function(){
+if(++n>60){open_();return;}m.textContent='리포트를 올리는 중입니다. 1~2분 안에 자동으로 열립니다…';setTimeout(wait,4000);});})();
+}else{open_();}}
+else{m.textContent='잘못된 링크입니다.';}
 </script></body></html>"""
 
 

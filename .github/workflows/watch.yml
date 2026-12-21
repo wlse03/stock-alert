@@ -12,9 +12,13 @@ on:
         description: "장 시간이 아니어도 강제로 실행"
         type: boolean
         default: false
+      urgent_test:
+        description: "긴급 알림 테스트 (등락률과 상관없이 1통 보냄)"
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write   # 긴급 원인 리포트를 사이트(gh-pages 브랜치)에 올리기
 
 concurrency:
   group: stockalert-watch
@@ -48,6 +52,7 @@ jobs:
           if [ "$KR_D" -le 5 ] && [ "$KR_H" -ge 7 ] && [ "$KR_H" -lt 20 ]; then RUN=true; fi
           if [ "$NY_D" -le 5 ] && [ "$NY_H" -ge 4 ] && [ "$NY_H" -lt 20 ]; then RUN=true; fi
           if [ "${{ github.event.inputs.force }}" = "true" ]; then RUN=true; fi
+          if [ "${{ github.event.inputs.urgent_test }}" = "true" ]; then RUN=true; fi
           echo "run=$RUN" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
@@ -70,14 +75,28 @@ jobs:
           key: state-${{ github.run_id }}
           restore-keys: state-
 
+      - name: 리포트 사이트 불러오기
+        if: steps.gate.outputs.run == 'true'
+        run: bash scripts/site.sh pull
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       - name: 감시 실행
         if: steps.gate.outputs.run == 'true'
         run: |
-          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+          if [ "${{ github.event.inputs.urgent_test }}" = "true" ]; then
+            python -m stockalert urgent-test
+          elif [ "${{ github.event.inputs.force }}" = "true" ]; then
             python -m stockalert watch --force
           else
             python -m stockalert watch
           fi
+
+      - name: 긴급 리포트 올리기
+        if: always() && steps.gate.outputs.run == 'true'
+        run: bash scripts/site.sh push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: 상태 저장
         if: always() && steps.gate.outputs.run == 'true'

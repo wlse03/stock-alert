@@ -4,6 +4,7 @@
   python -m stockalert report us     # 저녁 해외 리포트
   python -m stockalert watch         # 장중 감시 (급등락 + 새 소식)
   python -m stockalert test          # 카카오톡 테스트 메시지
+  python -m stockalert urgent-test   # 긴급 알림 + 원인 리포트 테스트
 
   --dry-run : 카톡을 보내지 않고 화면에 출력
   --force   : (watch) 장 시간이 아니어도 강제로 실행
@@ -27,7 +28,7 @@ def main() -> int:
     logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 
     p = argparse.ArgumentParser(prog="stockalert")
-    p.add_argument("command", choices=["report", "watch", "test"])
+    p.add_argument("command", choices=["report", "watch", "test", "urgent-test"])
     p.add_argument("market", nargs="?", choices=["kr", "us"])
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--force", action="store_true")
@@ -45,6 +46,9 @@ def main() -> int:
                    f"{site_url()}/index.html#{env('REPORT_KEY') or ''}", "리포트 사이트 열기")
         names = ", ".join(s["name"] for s in cfg["kr_stocks"] + cfg["us_stocks"])
         push.add("report", f"✅ 연결 테스트\n감시 중: {names}")
+    elif a.command == "urgent-test":
+        from .urgent import run_test
+        run_test(cfg, state, kakao)
     elif a.command == "report":
         if not a.market:
             p.error("report 뒤에 kr 또는 us 를 입력하세요")

@@ -1,7 +1,7 @@
 """장중 감시 (5분마다 실행): 급등락·거래량·신고가·목표가 알림 + 새 뉴스·공시 알림."""
 from __future__ import annotations
 
-from . import ai, common, market, news, push
+from . import ai, common, market, news, push, urgent
 from .common import fmt_pct, fmt_price, in_quiet_hours, log, now_kst
 from .kakao import Kakao
 from .report import mark_seen, remember_sent
@@ -11,6 +11,7 @@ from .report import mark_seen, remember_sent
 def _price_alerts(stocks: list[dict], cfg: dict, state: dict, kakao: Kakao, day_key: str, mkt: str) -> None:
     pa = cfg.get("price_alert") or {}
     levels = sorted(float(x) for x in pa.get("levels", [3, 5, 7, 10]))
+    urgent_level = float(pa.get("urgent_level", 0) or 0)  # 0이면 긴급 알림 끔
     quiet = in_quiet_hours(cfg)
     q_min = float((cfg.get("quiet_hours") or {}).get("min_level", 7))
     book = state.setdefault(f"alerts_{mkt}", {}).setdefault(day_key, {})
@@ -22,11 +23,13 @@ def _price_alerts(stocks: list[dict], cfg: dict, state: dict, kakao: Kakao, day_
         rec = book.setdefault(s["id"], {})
         reasons: list[str] = []
         kind = None
+        is_urgent = False
 
         side = "up" if pct > 0 else "down"
         hit = [lv for lv in levels if abs(pct) >= lv]
         if hit and hit[-1] > rec.get(side, 0) and (not quiet or hit[-1] >= q_min):
             rec[side] = hit[-1]
+            is_urgent = bool(urgent_level) and hit[-1] >= urgent_level
             kind = "급등" if side == "up" else "급락"
             reasons.append(f"전일 대비 {'+' if side == 'up' else '-'}{hit[-1]:g}% {'돌파' if side == 'up' else '하회'}")
 
@@ -56,6 +59,8 @@ def _price_alerts(stocks: list[dict], cfg: dict, state: dict, kakao: Kakao, day_
                 kind = kind or "목표가"
 
         if not reasons:
+            continue
+        if is_urgent and urgent.send(s, reasons, cfg, state, kakao, mkt):
             continue
         icon = {"급등": "🚀", "급락": "🚨"}.get(kind, "🔔")
         header = f"{icon} [{kind}] {s['name']} {fmt_pct(pct)} · {fmt_price(price, mkt)}"

@@ -15,6 +15,7 @@ from .common import env, log
 EVENTS: list[dict] = []
 
 KIND = {  # 종류: (제목, 우선순위 1~5, 이모지 태그)
+    "urgent": ("긴급! 관심종목 급등락", 5, "rotating_light"),
     "price": ("관심종목 급등락 알림", 4, "rotating_light"),
     "disclosure": ("관심종목 공시", 4, "loudspeaker"),
     "news": ("관심종목 새 소식", 3, "newspaper"),
@@ -23,7 +24,7 @@ KIND = {  # 종류: (제목, 우선순위 1~5, 이모지 태그)
 
 
 def add(kind: str, detail: str) -> None:
-    """kind: price / disclosure / news / report, detail: 종목명이 들어간 설명 (show_detail일 때만 표시)"""
+    """kind: urgent / price / disclosure / news / report, detail: 종목명이 들어간 설명 (show_detail일 때만 표시)"""
     EVENTS.append({"kind": kind, "detail": detail})
 
 

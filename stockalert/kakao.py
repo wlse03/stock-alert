@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import time
 
 import requests
 
@@ -17,12 +18,34 @@ SEND_URL = "https://kapi.kakao.com/v2/api/talk/memo/default/send"
 NEW_TOKEN_FILE = ROOT / ".new_refresh_token"
 
 
+class KakaoError(RuntimeError):
+    """카카오로 보낼 수 없는 상태 (토큰 만료, 접속 실패 등)."""
+
+
+def _post(url: str, tries: int = 3, **kw) -> requests.Response:
+    """접속 자체가 안 될 때만 다시 시도한다. 응답 대기 중 끊긴 경우는 이미 전송됐을 수 있어 재시도하지 않는다."""
+    for i in range(tries):
+        try:
+            return requests.post(url, timeout=(10, 15), **kw)
+        except requests.exceptions.ConnectTimeout as e:
+            err = e
+            log.warning("카카오 접속 시간 초과 (%d/%d)", i + 1, tries)
+            if i + 1 < tries:
+                time.sleep(3 * (i + 1))
+        except requests.exceptions.RequestException as e:
+            raise KakaoError(f"카카오 접속 실패: {type(e).__name__}") from e
+    raise KakaoError("카카오 접속 시간 초과") from err
+
+
 class Kakao:
     def __init__(self, dry_run: bool = False):
         self.dry_run = dry_run or not env("KAKAO_REST_API_KEY")
         if self.dry_run and not dry_run:
             log.warning("KAKAO_REST_API_KEY 가 없어 메시지를 화면에만 출력합니다 (dry-run)")
         self._token: str | None = None
+        self._down: str | None = None  # 이번 실행에서 카카오를 쓸 수 없는 이유
+        self.need_login = False  # 리프레시 토큰이 무효라 다시 로그인해야 함
+        self.failed = 0
         self.sent = 0
 
     # ── 토큰 ──
@@ -33,9 +56,10 @@ class Kakao:
                 "refresh_token": env("KAKAO_REFRESH_TOKEN")}
         if env("KAKAO_CLIENT_SECRET"):
             data["client_secret"] = env("KAKAO_CLIENT_SECRET")
-        r = requests.post(TOKEN_URL, data=data, timeout=10)
+        r = _post(TOKEN_URL, data=data)
         if r.status_code != 200:
-            raise RuntimeError(f"카카오 토큰 갱신 실패 ({r.status_code}): {r.text}\n"
+            self.need_login = "invalid_grant" in r.text
+            raise KakaoError(f"카카오 토큰 갱신 실패 ({r.status_code}): {r.text}\n"
                                "→ 리프레시 토큰이 만료됐을 수 있습니다. README의 '토큰 다시 발급' 참고")
         body = r.json()
         if body.get("refresh_token"):
@@ -56,9 +80,25 @@ class Kakao:
                 print(f"  ( {btn} )")
             self.sent += 1
             return
-        r = requests.post(SEND_URL, headers={"Authorization": f"Bearer {self._access_token()}"},
-                          data={"template_object": json.dumps(template, ensure_ascii=False)}, timeout=10)
+        if self._down:  # 이미 실패했으면 같은 실행에서 반복하지 않음
+            self.failed += 1
+            return
+        try:
+            token = self._access_token()
+        except KakaoError as e:
+            self._down = str(e)
+            self.failed += 1
+            log.error("%s", e)
+            return
+        try:
+            r = _post(SEND_URL, headers={"Authorization": f"Bearer {token}"},
+                      data={"template_object": json.dumps(template, ensure_ascii=False)})
+        except KakaoError as e:
+            self.failed += 1
+            log.error("%s", e)
+            return
         if r.status_code != 200 or r.json().get("result_code") != 0:
+            self.failed += 1
             log.error("카카오 전송 실패 (%s): %s", r.status_code, r.text)
             return
         self.sent += 1

@@ -28,6 +28,22 @@ def add(kind: str, detail: str) -> None:
     EVENTS.append({"kind": kind, "detail": detail})
 
 
+def notice(title: str, body: str) -> bool:
+    """시스템 안내를 바로 보낸다 (이벤트 설정과 무관). 보냈으면 True."""
+    topic = env("NTFY_TOPIC")
+    if not topic:
+        return False
+    try:
+        r = requests.post(env("NTFY_SERVER") or "https://ntfy.sh", timeout=10,
+                          json={"topic": topic, "title": f"⚠️ {title}", "message": body, "priority": 4,
+                                "tags": ["warning"]})
+        r.raise_for_status()
+        return True
+    except Exception as e:  # noqa: BLE001
+        log.warning("휴대폰 안내 푸시 실패: %s", e)
+        return False
+
+
 def flush(cfg: dict, dry_run: bool = False) -> None:
     pc = cfg.get("push") or {}
     topic = env("NTFY_TOPIC")

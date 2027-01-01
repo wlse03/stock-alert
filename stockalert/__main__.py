@@ -65,9 +65,19 @@ def main() -> int:
         kakao.text("⚠️ 카카오 토큰 갱신 필요\n약 한 달 안에 README의 '토큰 다시 발급'을 진행해 주세요. "
                    "(GH_PAT를 등록하면 자동으로 처리됩니다)", f"{site_url()}/index.html", "리포트 사이트")
 
+    # 카카오 로그인이 풀렸으면 휴대폰 푸시로 알려주기 (하루 한 번). 다른 알림은 푸시로 계속 간다.
+    if kakao.need_login and state.get("login_reminded") != today:
+        if push.notice("카카오 재로그인 필요", "카카오 연결이 끊겨 카톡을 보내지 못하고 있습니다.\n"
+                       "PC에서 setup_kakao.py를 다시 실행해 주세요."):
+            state["login_reminded"] = today
+
     push.flush(cfg, dry_run=a.dry_run)
     prune_state(state)
     save_state(state)
+    if a.command in ("test", "urgent-test") and kakao.failed:
+        return 1  # 연결 테스트는 카톡이 안 가면 실패로 표시
+    if kakao.need_login and not env("NTFY_TOPIC"):
+        return 1  # 푸시로 알릴 방법이 없으면 GitHub 실패 메일로라도 알림
     return 0
 
 

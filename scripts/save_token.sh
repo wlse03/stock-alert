@@ -7,6 +7,14 @@ if [ -z "${GH_PAT:-}" ]; then
   rm -f .new_refresh_token
   exit 0
 fi
-GH_TOKEN="$GH_PAT" gh secret set KAKAO_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < .new_refresh_token \
-  && echo "KAKAO_REFRESH_TOKEN 갱신 완료"
+for i in 1 2 3; do
+  if GH_TOKEN="$GH_PAT" gh secret set KAKAO_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < .new_refresh_token; then
+    echo "KAKAO_REFRESH_TOKEN 갱신 완료"
+    rm -f .new_refresh_token
+    exit 0
+  fi
+  sleep "$((i * 3))"
+done
 rm -f .new_refresh_token
+echo "::error::새 카카오 토큰을 저장하지 못했습니다. GH_PAT가 만료됐거나 권한이 없는지 확인하세요."
+exit 1
